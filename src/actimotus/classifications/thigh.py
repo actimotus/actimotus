@@ -227,7 +227,7 @@ class Thigh(Sensor):
         )
 
         valid = pd.Series(medfilt(valid.astype(int), 9), index=df.index)
-        valid = valid & ((df['hl_ratio'] < 0.5) | (df['direction'] > direction_threshold))
+        valid = valid & ((df['hl_ratio_z'] < 0.5) | (df['direction'] > direction_threshold))
 
         valid = self._median_filter(valid, bout)
         valid.name = 'bicycle'
@@ -488,12 +488,12 @@ class Thigh(Sensor):
         """Splits walking into three paces by its step rate, in steps a minute.
 
         `slow-walk` below `slow`, `walk` from `slow` to below `fast`, `fast-walk` from `fast`. The step
-        rate is `walk_feature` with a median of three seconds, which removes a single wrong second.
+        rate is `walk_feature_x` with a median of three seconds, which removes a single wrong second.
         With `window` 1 each second is judged on its own; DEFAULT does this, as a wider window cost
         accuracy when the rule was tuned. A wider window judges each walking second by the mean
         step rate of the walking seconds around it, centred; other seconds do not count.
         """
-        rate = pd.Series(medfilt(df['walk_feature'].to_numpy(np.float64), 3) * 60, index=df.index)
+        rate = pd.Series(medfilt(df['walk_feature_x'].to_numpy(np.float64), 3) * 60, index=df.index)
         walking = df['activity'] == 'walk'
 
         if window > 1:

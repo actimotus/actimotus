@@ -1,4 +1,4 @@
-"""The 4 s windows of `hl_ratio` and of the step rates are centred on their second, like the 2 s rows of x, y, z.
+"""The 4 s windows of `hl_ratio_z` and of the step rates are centred on their second, like the 2 s rows of x, y, z.
 
 Before, window k started at second k (k to k + 4 s, centre k + 2 s), so these columns described a time 2 s
 later than the other columns of the same row.
@@ -19,7 +19,7 @@ def test_hl_ratio_window_is_centred():
     z = -0.9 + np.where(t < CHANGE_S, 0.3 * np.sin(2 * np.pi * 3 * t), 0.0)  # high frequency only before the change
     df = pd.DataFrame({'acc_x': 0 * t, 'acc_y': 0 * t, 'acc_z': z})
 
-    hl = Features(calibrate=False).get_hl_ratio(df).to_numpy()
+    hl = Features(calibrate=False).get_hl_ratio(df)['hl_ratio_z'].to_numpy()
 
     full = hl[50]
     assert hl[CHANGE_S - 1] > 0.5 * full  # window 97-101 s: 3 of 4 s before the change

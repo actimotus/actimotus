@@ -2,7 +2,7 @@ import logging
 import math
 from dataclasses import dataclass
 from datetime import timedelta
-from typing import Any
+from typing import Any, Literal
 
 import numpy as np
 import pandas as pd
@@ -15,6 +15,19 @@ from .iterators import DataFrameIterator
 from .settings import FEATURES, SENS__FLOAT_FACTOR, SENS__NORMALIZATION_FACTOR
 
 logger = logging.getLogger(__name__)
+
+#: The axes of the features in each value of `Features.axes`.
+#: 'basic': the features that the thigh, trunk, calf and arm classifications read.
+#: 'full': also the step rates, hl_ratio and cross products for all axes. With them, the features of a device
+#: at any possible mount on the thigh can be turned back to the expected mount by a change of columns and signs.
+#: The device is flat on the thigh, so z is never the long axis, and there are no step rates of z.
+FEATURE_AXES = {
+    'basic': {'hl_ratio': ('z',), 'step_rate': ('x',), 'sum_dot': ('xz',)},
+    'full': {'hl_ratio': ('z', 'x', 'y'), 'step_rate': ('x', 'y'), 'sum_dot': ('xz', 'xy', 'yz')},
+}
+
+#: The columns that only 'full' adds. They come after the 'basic' columns.
+FULL_ONLY = ['sum_dot_xy', 'sum_dot_yz', 'hl_ratio_x', 'hl_ratio_y', 'walk_feature_y', 'run_feature_y']
 
 
 @dataclass
@@ -39,6 +52,11 @@ class Features:
         size: The duration of each data chunk. Only used if `chunking` is `True`.
         overlap: The duration of overlap between consecutive chunks. Only used
             if `chunking` is `True`.
+        axes: `'basic'` (default) computes the features that the classifications read. `'full'` also
+            computes the step rates, hl_ratio and cross products for all axes: `walk_feature_y`,
+            `run_feature_y`, `hl_ratio_x`, `hl_ratio_y`, `sum_dot_xy` and `sum_dot_yz`. The 90 degree
+            orientation correction of the thigh needs them. They add about 24 to 38 % to the time of
+            `compute`, and they do not change its peak memory.
 
     Examples:
         Basic usage with default settings:
@@ -62,9 +80,13 @@ class Features:
     chunking: bool = False
     size: timedelta = timedelta(hours=24)
     overlap: timedelta = timedelta(minutes=15)
+    axes: Literal['basic', 'full'] = 'basic'
 
     def __post_init__(self):
         """Initializes the Features class after its construction."""
+
+        if self.axes not in FEATURE_AXES:
+            raise ValueError(f"axes must be 'basic' or 'full', not {self.axes!r}.")
 
         if isinstance(self.size, str):
             self.size = pd.Timedelta(self.size).to_pytimedelta()
@@ -124,54 +146,6 @@ class Features:
 
         return df
 
-    # def _resample_poly(self, df: pd.DataFrame, sampling_frequency: float) -> pd.DataFrame:
-    #     """Resamples a DataFrame using the polynomial method."""
-
-    #     input_fs = int(sampling_frequency)
-    #     target_fs = self.system_frequency
-
-    #     frac_gcd = gcd(input_fs, target_fs)
-    #     up = int(target_fs // frac_gcd)
-    #     down = int(input_fs // frac_gcd)
-
-    #     start = df.index[0]
-    #     end = df.index[-1]
-
-    #     resampled = signal.resample_poly(df, up, down)
-
-    #     df = pd.DataFrame(
-    #         resampled,
-    #         columns=df.columns,
-    #         index=pd.date_range(start=start, end=end, periods=len(resampled)),
-    #         dtype=np.float32,
-    #     )
-
-    #     return df
-
-    # def _resample_resampy(self, df: pd.DataFrame, sampling_frequency: float) -> pd.DataFrame:
-    #     """Resamples a DataFrame using the resampy library."""
-    #     time = df.index
-    #     acc_data = [
-    #         resampy.resample(df[col].values, sampling_frequency, self.system_frequency, parallel=True)
-    #         for col in df.columns
-    #     ]
-    #     acc_data = np.column_stack(acc_data)
-
-    #     n_epochs = len(acc_data)
-
-    #     start, end = time[0], time[-1]
-    #     time = pd.date_range(start=start, end=end, periods=n_epochs)
-    #     time.name = 'datetime'
-
-    #     df = pd.DataFrame(
-    #         acc_data,
-    #         index=time,
-    #         columns=df.columns,
-    #         dtype=np.float32,
-    #     )
-
-    #     return df
-
     def resampling(self, df: pd.DataFrame, sampling_frequency: float, tolerance=1) -> pd.DataFrame:
         """Resamples a DataFrame to the system frequency if necessary."""
 
@@ -183,8 +157,6 @@ class Features:
             return df
 
         df = self._resample_fft(df)
-        # df = self._resample_resampy(df, sampling_frequency)
-        # df = self._resample_poly(df, sampling_frequency)
 
         return df
 
@@ -224,64 +196,68 @@ class Features:
         out.index = (origin + pd.to_timedelta(seconds.astype(np.int64), unit='ns')).rename('datetime')
         return out
 
-    def get_hl_ratio(self, df: pd.DataFrame) -> pd.Series:
-        """Calculates the High-Low Ratio (HL-Ratio) from the Z-axis accelerometer data."""
+    def get_hl_ratio(self, df: pd.DataFrame, axes: tuple[str, ...] = ('z',)) -> pd.DataFrame:
+        """Calculates the High-Low Ratio (HL-Ratio) of each axis in `axes`, in the column `hl_ratio_<axis>`.
+
+        The filters run on all axes in one call. This gives the same values as one call for each axis.
+        """
 
         order = 3
         cut_off = 1
         window = self.system_frequency * 4
         cut_off = cut_off / self.get_nyquist_freq(self.system_frequency)
 
-        axis_z = df['acc_z'].values
+        data = df[[f'acc_{axis}' for axis in axes]].to_numpy()
 
         b, a = signal.butter(order, cut_off, 'low')
-        low = signal.filtfilt(b, a, axis_z, axis=0)
+        low = signal.filtfilt(b, a, data, axis=0)
         low = np.abs(low.astype(np.float32))
 
         b, a = signal.butter(order, cut_off, 'high')
-        high = signal.filtfilt(b, a, axis_z, axis=0)
+        high = signal.filtfilt(b, a, data, axis=0)
         high = np.abs(high.astype(np.float32))
 
         # Window k is centred on second k, like the 2 s rows of `downsampling`, so that all features of a row
         # describe the same time.
         pad_width = (window // 2, window - window // 2 - 1)
-        high = np.pad(high, pad_width, mode='edge')
-        low = np.pad(low, pad_width, mode='edge')
 
-        high_windows = sliding_window_view(high, window)[:: self.system_frequency]
-        mean_high = np.mean(high_windows, axis=1, dtype=np.float32)
+        def window_means(values: np.ndarray) -> np.ndarray:
+            # One contiguous axis at a time, so that the sums add in the same order as for a single axis.
+            values = np.pad(np.ascontiguousarray(values), pad_width, mode='edge')
+            windows = sliding_window_view(values, window)[:: self.system_frequency]
+            return np.mean(windows, axis=1, dtype=np.float32)
 
-        low_windows = sliding_window_view(low, window)[:: self.system_frequency]
-        mean_low = np.mean(low_windows, axis=1, dtype=np.float32)
+        out = {}
+        for i, axis in enumerate(axes):
+            mean_high = window_means(high[:, i])
+            mean_low = window_means(low[:, i])
+            out[f'hl_ratio_{axis}'] = np.divide(
+                mean_high, mean_low, out=np.zeros_like(mean_high), where=mean_low != 0
+            )  # NOTE: Check what happens if mean_low is zero
 
-        hl_ratio = np.divide(
-            mean_high, mean_low, out=np.zeros_like(mean_high), where=mean_low != 0
-        )  # NOTE: Check what happens if mean_low is zero
+        return pd.DataFrame(out)
 
-        return pd.Series(hl_ratio, name='hl_ratio')
-
-    def get_steps_features(self, df: pd.DataFrame) -> pd.DataFrame:
+    def get_steps_features(self, df: pd.DataFrame, axes: tuple[str, ...] = ('x',)) -> pd.DataFrame:
         """Calculates walking and running features from accelerometer data, both in Hz.
 
         Both are the step rate of the thigh's angle from vertical (see `cadence`), searched in two
-        bands: `walk_feature` from about 50 to 215 steps a minute, `run_feature` from 120 to 264.
+        bands: `walk_feature_x` from about 50 to 215 steps a minute, `run_feature_x` from 120 to 264.
+        Each axis in `axes` is taken as the long axis in turn, with the columns `walk_feature_<axis>`
+        and `run_feature_<axis>`.
         """
 
-        angle = long_axis_angle(df)
+        out = {}
+        for axis in axes:
+            angle = long_axis_angle(df, axis)
+            out[f'walk_feature_{axis}'] = step_rate(angle, self.system_frequency)
+            out[f'run_feature_{axis}'] = step_rate(
+                angle,
+                self.system_frequency,
+                stride_band=RUN_STRIDE_BAND,
+                search_band=RUN_SEARCH_BAND,
+            )
 
-        df = pd.DataFrame(
-            {
-                'walk_feature': step_rate(angle, self.system_frequency),
-                'run_feature': step_rate(
-                    angle,
-                    self.system_frequency,
-                    stride_band=RUN_STRIDE_BAND,
-                    search_band=RUN_SEARCH_BAND,
-                ),
-            },
-        )
-
-        return df
+        return pd.DataFrame(out)
 
     def get_tensor(self, arr: np.ndarray) -> np.ndarray:
         """Creates a tensor from an array."""
@@ -297,8 +273,12 @@ class Features:
         )
         return tensor[:, :-1, :]
 
-    def downsampling(self, df: pd.DataFrame) -> pd.DataFrame:
-        """Downsamples the input signal data and computes various statistical features."""
+    def downsampling(self, df: pd.DataFrame, pairs: tuple[str, ...] = ('xz',)) -> pd.DataFrame:
+        """Downsamples the input signal data and computes various statistical features.
+
+        `pairs` names the cross products, one column `sum_dot_<pair>` for each pair of axes. The filter runs
+        one time for all of them.
+        """
 
         axes = df.values
 
@@ -311,7 +291,6 @@ class Features:
         sd = tensor.std(axis=0, ddof=1)
         sum = np.sum(tensor, axis=0)
         sq_sum = np.sum(np.square(tensor), axis=0)
-        sum_dot_xz = np.sum((tensor[:, :, 0] * tensor[:, :, 2]), axis=0)
 
         df = np.concatenate([mean, sd, sum, sq_sum], axis=1)
 
@@ -332,7 +311,9 @@ class Features:
                 'sq_sum_z',
             ],
         )
-        df['sum_dot_xz'] = sum_dot_xz
+        for pair in pairs:
+            i, j = ('xyz'.index(axis) for axis in pair)
+            df[f'sum_dot_{pair}'] = np.sum((tensor[:, :, i] * tensor[:, :, j]), axis=0)
 
         return df
 
@@ -420,6 +401,7 @@ class Features:
         """Computes features for a DataFrame."""
 
         dfs = []
+        axes = FEATURE_AXES[self.axes]
 
         for name, segment in self.segments(df, timedelta(seconds=1)):
             if segment.index[-1] - segment.index[0] < timedelta(seconds=5):
@@ -427,12 +409,14 @@ class Features:
 
             timestamps = segment.index
             segment = self.resampling(segment, sampling_frequency)
-            hl_ratio = self.get_hl_ratio(segment)
-            steps_features = self.get_steps_features(segment)
-            downsampled = self.downsampling(segment)
+            hl_ratio = self.get_hl_ratio(segment, axes['hl_ratio'])
+            steps_features = self.get_steps_features(segment, axes['step_rate'])
+            downsampled = self.downsampling(segment, axes['sum_dot'])
 
             n = min(len(hl_ratio), len(steps_features), len(downsampled))
             rows = pd.concat([downsampled, hl_ratio, steps_features], axis=1).iloc[:n]
+            # The 'full' columns come after the 'basic' columns, which keep their order.
+            rows = rows[[c for c in rows.columns if c not in FULL_ONLY] + [c for c in FULL_ONLY if c in rows]]
             dfs.append(self.label_by_time(rows, timestamps, len(segment)))
 
         dfs = pd.concat(dfs)

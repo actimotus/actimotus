@@ -45,8 +45,8 @@ def _walking(spm: Sequence[float], activity: str = 'walk') -> pd.DataFrame:
     return pd.DataFrame(
         {
             'activity': pd.Categorical([activity] * len(spm), categories=categories),
-            'walk_feature': np.asarray(spm, dtype=np.float32) / 60,
-            'run_feature': np.zeros(len(spm), dtype=np.float32),
+            'walk_feature_x': np.asarray(spm, dtype=np.float32) / 60,
+            'run_feature_x': np.zeros(len(spm), dtype=np.float32),
         },
         index=_index(len(spm)),
     )
@@ -93,7 +93,7 @@ class TestThreePaces:
         ],
     )
     def test_each_second_takes_the_pace_of_its_step_rate(self, spm: float, expected: str):
-        """Each edge is tested 0.1 either side: `walk_feature` is float32, so 100 itself reads 99.99999."""
+        """Each edge is tested 0.1 either side: `walk_feature_x` is float32, so 100 itself reads 99.99999."""
         df = _walking([spm] * 5)
 
         _thigh().get_walking_pace(df, slow=100, fast=115)

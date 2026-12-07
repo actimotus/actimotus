@@ -1,6 +1,6 @@
-"""The step rate behind `walk_feature` and `run_feature`, on signals whose step rate is known.
+"""The step rate behind `walk_feature_x` and `run_feature_x`, on signals whose step rate is known.
 
-The shipped `walk_feature` band-passed the thigh's long axis to 1.5-2.5 Hz (90-150 steps/min)
+The shipped `walk_feature_x` band-passed the thigh's long axis to 1.5-2.5 Hz (90-150 steps/min)
 before it looked for a peak. Outside that band a different harmonic won: below it the rate read
 1.5 times the truth, above it half. Its bin was also scaled with 0.0588 Hz where the transform's
 bin is 0.0625 Hz, so every rate ran about 6% low. The repair reads the thigh's angle from vertical,
@@ -151,14 +151,14 @@ class TestStepsFeatures:
     def test_walk_feature_is_the_step_rate_of_the_thigh_angle_in_hz(self):
         features = Features().get_steps_features(swinging_axes(90.0))
 
-        assert np.median(features['walk_feature']) * 60 == pytest.approx(90.0, abs=2.0)
+        assert np.median(features['walk_feature_x']) * 60 == pytest.approx(90.0, abs=2.0)
 
     @pytest.mark.parametrize('spm', [70, 140])
     def test_walk_feature_reads_outside_the_old_band(self, spm: int):
         """The shipped feature read 70 as about 105 and 160 as about 80."""
         features = Features().get_steps_features(swinging_axes(spm))
 
-        assert np.median(features['walk_feature']) * 60 == pytest.approx(spm, abs=2.0)
+        assert np.median(features['walk_feature_x']) * 60 == pytest.approx(spm, abs=2.0)
 
     @pytest.mark.parametrize('spm', [140, 170, 200, 240])
     def test_run_feature_is_the_step_rate_of_the_thigh_angle_in_the_running_band(self, spm: int):
@@ -166,18 +166,18 @@ class TestStepsFeatures:
         (about 206) and the walking band (216), where the fastest children run."""
         features = Features().get_steps_features(swinging_axes(spm))
 
-        assert np.median(features['run_feature']) * 60 == pytest.approx(spm, abs=2.0)
+        assert np.median(features['run_feature_x']) * 60 == pytest.approx(spm, abs=2.0)
 
     def test_run_feature_does_not_halve_running(self):
         """The walking band lets the octave test fall to 48 steps/min, and on child running it did,
         on 4% of seconds. The running band starts at 120, so half of 170 cannot be read."""
         features = Features().get_steps_features(swinging_axes(170.0))
 
-        assert features['run_feature'].min() * 60 >= RUN_STRIDE_BAND[0] * 120
+        assert features['run_feature_x'].min() * 60 >= RUN_STRIDE_BAND[0] * 120
 
     def test_both_features_give_one_value_per_second(self):
         features = Features().get_steps_features(swinging_axes(100.0, seconds=45))
 
         assert len(features) == 45
-        assert features['walk_feature'].dtype == np.float32
-        assert features['run_feature'].dtype == np.float32
+        assert features['walk_feature_x'].dtype == np.float32
+        assert features['run_feature_x'].dtype == np.float32

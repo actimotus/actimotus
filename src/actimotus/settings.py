@@ -247,9 +247,9 @@ FEATURES = [
     'sq_sum_x',
     'sq_sum_z',
     'sum_dot_xz',
-    'hl_ratio',
-    'walk_feature',
-    'run_feature',
+    'hl_ratio_z',
+    'walk_feature_x',
+    'run_feature_x',
     'sf',
 ]
 

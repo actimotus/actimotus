@@ -22,7 +22,7 @@ STRIDE_BAND = (0.40, 1.80)
 #: fastest stride, narrow enough to drop drift below and impact ringing above.
 SEARCH_BAND = (0.30, 7.50)
 
-#: The running bands, in Hz: 1.0-2.2 Hz is 120-264 steps a minute. `run_feature` reads only seconds
+#: The running bands, in Hz: 1.0-2.2 Hz is 120-264 steps a minute. `run_feature_x` reads only seconds
 #: already classed as running, so its band can leave out the slow rates that walking needs. Against
 #: the back sensor on child running it halves 0.2% of seconds where the walking band halves 4.7%.
 RUN_STRIDE_BAND = (1.00, 2.20)
@@ -35,7 +35,7 @@ HARMONICS = 4
 OCTAVE_RATIO = 0.5
 
 
-def long_axis_angle(axes: pd.DataFrame) -> np.ndarray:
+def long_axis_angle(axes: pd.DataFrame, axis: str = 'x') -> np.ndarray:
     """How far the thigh points away from straight down, in degrees, for every sample.
 
     0 degrees is a vertical thigh (standing), 90 degrees a horizontal one (sitting). When you walk,
@@ -44,14 +44,20 @@ def long_axis_angle(axes: pd.DataFrame) -> np.ndarray:
 
     It is the same angle as `inclination` in `Sensor.get_angles`, but for every raw sample rather than
     once per second: one value a second is too coarse to see a swing that repeats about once a second.
+
+    Args:
+        axes: The raw data, with the columns `acc_x`, `acc_y` and `acc_z`.
+        axis: The device axis that lies along the thigh: `x` at the expected mount, `y` when the device
+            is turned 90 degrees.
     """
     x = axes['acc_x'].to_numpy(dtype=np.float64)
     y = axes['acc_y'].to_numpy(dtype=np.float64)
     z = axes['acc_z'].to_numpy(dtype=np.float64)
     length = np.sqrt(x * x + y * y + z * z)
+    long = {'x': x, 'y': y, 'z': z}[axis]
 
     with np.errstate(invalid='ignore', divide='ignore'):
-        cosine = np.where(length > 0, x / length, 1.0)
+        cosine = np.where(length > 0, long / length, 1.0)
 
     return np.degrees(np.arccos(np.clip(cosine, -1.0, 1.0)))
 

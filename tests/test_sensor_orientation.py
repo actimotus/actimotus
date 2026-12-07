@@ -40,7 +40,7 @@ STATISTICS = [
     'sq_sum_y',
     'sq_sum_z',
     'sum_dot_xz',
-    'hl_ratio',
+    'hl_ratio_z',
 ]
 
 
