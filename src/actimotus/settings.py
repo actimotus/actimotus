@@ -58,6 +58,22 @@ LEGACY_CONFIG = {
         'shuffle': {
             'bout': 2,
         },
+        # How the mount of the device is found (upside down, inside out). The same in DEFAULT and LEGACY, and
+        # separate from `walk`, so that tuning the walking rule does not change it.
+        'orientation': {
+            # Seconds, 300 or more. Each window gets one mount. The two change chances are per window and were
+            # tuned for 900, so change them together.
+            'window': 900,
+            # Which seconds show the mount: walking (upright), and sitting with some movement (tilted).
+            'inclination_angle': 47.5,
+            'movement_threshold': 0.075,
+            'run_threshold': 0.65,
+            # How likely the mount changes from one window to the next. Lower needs more evidence for a flip.
+            'change_chance': 1 / 22_000,
+            'change_chance_after_non_wear': 1 / 150,
+            # Below this, the mount of a window is undecided. Higher: fewer wrong mounts, but more undecided.
+            'certainty': 0.95,
+        },
     },
     'trunk': {
         'lie': {
@@ -128,6 +144,22 @@ CONFIG = {
         },
         'shuffle': {
             'bout': 2,
+        },
+        # How the mount of the device is found (upside down, inside out). The same in DEFAULT and LEGACY, and
+        # separate from `walk`, so that tuning the walking rule does not change it.
+        'orientation': {
+            # Seconds, 300 or more. Each window gets one mount. The two change chances are per window and were
+            # tuned for 900, so change them together.
+            'window': 900,
+            # Which seconds show the mount: walking (upright), and sitting with some movement (tilted).
+            'inclination_angle': 47.5,
+            'movement_threshold': 0.075,
+            'run_threshold': 0.65,
+            # How likely the mount changes from one window to the next. Lower needs more evidence for a flip.
+            'change_chance': 1 / 22_000,
+            'change_chance_after_non_wear': 1 / 150,
+            # Below this, the mount of a window is undecided. Higher: fewer wrong mounts, but more undecided.
+            'certainty': 0.95,
         },
     },
     'trunk': {
