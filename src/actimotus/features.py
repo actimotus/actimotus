@@ -87,8 +87,10 @@ class Features:
     def __post_init__(self):
         """Initializes the Features class after its construction."""
 
-        if self.axes not in FEATURE_AXES:
+        axes = self.axes.lower() if isinstance(self.axes, str) else self.axes
+        if axes not in FEATURE_AXES:
             raise ValueError(f"axes must be 'basic' or 'full', not {self.axes!r}.")
+        self.axes = axes
 
         if isinstance(self.size, str):
             self.size = pd.Timedelta(self.size).to_pytimedelta()

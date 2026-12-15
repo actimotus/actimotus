@@ -151,7 +151,12 @@ def test_basic_is_the_default():
     assert Features().axes == 'basic'
 
 
-@pytest.mark.parametrize('axes', ['all', 'FULL', None, True])
+@pytest.mark.parametrize('axes', ['FULL', 'Full'])
+def test_axes_can_be_upper_case(axes):
+    assert Features(axes=axes).axes == 'full'
+
+
+@pytest.mark.parametrize('axes', ['all', '', None, True])
 def test_unknown_axes_are_refused(axes):
     with pytest.raises(ValueError, match="axes must be 'basic' or 'full'"):
         Features(axes=axes)
