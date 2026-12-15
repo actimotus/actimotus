@@ -164,11 +164,11 @@ class Sensor(ABC):
             text = 'upside down and inside out'
 
         elif inside_out:
-            columns = ['y', 'z', 'sum_y', 'sum_z', 'sum_dot_xz', 'side_tilt', 'direction']
+            columns = ['y', 'z', 'sum_z', 'sum_dot_xz', 'side_tilt', 'direction']
             text = 'inside out'
 
         elif upside_down:
-            columns = ['x', 'y', 'sum_x', 'sum_y', 'sum_dot_xz', 'side_tilt']
+            columns = ['x', 'y', 'sum_x', 'sum_dot_xz', 'side_tilt']
             text = 'upside down'
 
         if columns:

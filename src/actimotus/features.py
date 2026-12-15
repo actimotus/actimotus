@@ -17,17 +17,19 @@ from .settings import FEATURES, SENS__FLOAT_FACTOR, SENS__NORMALIZATION_FACTOR
 logger = logging.getLogger(__name__)
 
 #: The axes of the features in each value of `Features.axes`.
-#: 'basic': the features that the thigh, trunk, calf and arm classifications read.
-#: 'full': also the step rates, hl_ratio and cross products for all axes. With them, the features of a device
+#: 'basic': the features that the classifications and Sens use (`settings.FEATURES`).
+#: 'full': also the sums, cross products, hl_ratio and step rates for all axes. With them, the features of a device
 #: at any possible mount on the thigh can be turned back to the expected mount by a change of columns and signs.
 #: The device is flat on the thigh, so z is never the long axis, and there are no step rates of z.
 FEATURE_AXES = {
-    'basic': {'hl_ratio': ('z',), 'step_rate': ('x',), 'sum_dot': ('xz',)},
-    'full': {'hl_ratio': ('z', 'x', 'y'), 'step_rate': ('x', 'y'), 'sum_dot': ('xz', 'xy', 'yz')},
+    'basic': {'sum': ('x', 'z'), 'sum_dot': ('xz',), 'hl_ratio': ('z',), 'step_rate': ('x',)},
+    'full': {
+        'sum': ('x', 'y', 'z'),
+        'sum_dot': ('xz', 'xy', 'yz'),
+        'hl_ratio': ('z', 'x', 'y'),
+        'step_rate': ('x', 'y'),
+    },
 }
-
-#: The columns that only 'full' adds. They come after the 'basic' columns.
-FULL_ONLY = ['sum_dot_xy', 'sum_dot_yz', 'hl_ratio_x', 'hl_ratio_y', 'walk_feature_y', 'run_feature_y']
 
 
 @dataclass
@@ -52,11 +54,11 @@ class Features:
         size: The duration of each data chunk. Only used if `chunking` is `True`.
         overlap: The duration of overlap between consecutive chunks. Only used
             if `chunking` is `True`.
-        axes: `'basic'` (default) computes the features that the classifications read. `'full'` also
-            computes the step rates, hl_ratio and cross products for all axes: `walk_feature_y`,
-            `run_feature_y`, `hl_ratio_x`, `hl_ratio_y`, `sum_dot_xy` and `sum_dot_yz`. The 90 degree
-            orientation correction of the thigh needs them. They add about 24 to 38 % to the time of
-            `compute`, and they do not change its peak memory.
+        axes: `'basic'` (default) computes the features that the classifications and Sens use. `'full'` also
+            computes the sums, cross products, hl_ratio and step rates for all axes: `sum_y`, `sq_sum_y`,
+            `sum_dot_xy`, `sum_dot_yz`, `hl_ratio_x`, `hl_ratio_y`, `walk_feature_y` and `run_feature_y`.
+            The 90 degree orientation correction of the thigh needs them. They add about 24 to 38 % to the
+            time of `compute`, and they do not change its peak memory.
 
     Examples:
         Basic usage with default settings:
@@ -273,11 +275,17 @@ class Features:
         )
         return tensor[:, :-1, :]
 
-    def downsampling(self, df: pd.DataFrame, pairs: tuple[str, ...] = ('xz',)) -> pd.DataFrame:
+    def downsampling(
+        self,
+        df: pd.DataFrame,
+        sums: tuple[str, ...] = ('x', 'z'),
+        pairs: tuple[str, ...] = ('xz',),
+    ) -> pd.DataFrame:
         """Downsamples the input signal data and computes various statistical features.
 
-        `pairs` names the cross products, one column `sum_dot_<pair>` for each pair of axes. The filter runs
-        one time for all of them.
+        The mean and the standard deviation always have all three axes. `sums` names the axes of the sums, with
+        the columns `sum_<axis>` and `sq_sum_<axis>`. `pairs` names the cross products, one column
+        `sum_dot_<pair>` for each pair of axes. The filter runs one time for all of them.
         """
 
         axes = df.values
@@ -289,13 +297,14 @@ class Features:
 
         mean = np.mean(tensor, axis=0)
         sd = tensor.std(axis=0, ddof=1)
-        sum = np.sum(tensor, axis=0)
-        sq_sum = np.sum(np.square(tensor), axis=0)
 
-        df = np.concatenate([mean, sd, sum, sq_sum], axis=1)
+        # The C order keeps the order in which the float32 values add, so a sum does not depend on the other axes.
+        summed = np.ascontiguousarray(tensor[:, :, ['xyz'.index(axis) for axis in sums]])
+        sum = np.sum(summed, axis=0)
+        sq_sum = np.sum(np.square(summed), axis=0)
 
         df = pd.DataFrame(
-            df,
+            np.concatenate([mean, sd, sum, sq_sum], axis=1),
             columns=[
                 'x',
                 'y',
@@ -303,12 +312,8 @@ class Features:
                 'sd_x',
                 'sd_y',
                 'sd_z',
-                'sum_x',
-                'sum_y',
-                'sum_z',
-                'sq_sum_x',
-                'sq_sum_y',
-                'sq_sum_z',
+                *(f'sum_{axis}' for axis in sums),
+                *(f'sq_sum_{axis}' for axis in sums),
             ],
         )
         for pair in pairs:
@@ -411,12 +416,10 @@ class Features:
             segment = self.resampling(segment, sampling_frequency)
             hl_ratio = self.get_hl_ratio(segment, axes['hl_ratio'])
             steps_features = self.get_steps_features(segment, axes['step_rate'])
-            downsampled = self.downsampling(segment, axes['sum_dot'])
+            downsampled = self.downsampling(segment, axes['sum'], axes['sum_dot'])
 
             n = min(len(hl_ratio), len(steps_features), len(downsampled))
             rows = pd.concat([downsampled, hl_ratio, steps_features], axis=1).iloc[:n]
-            # The 'full' columns come after the 'basic' columns, which keep their order.
-            rows = rows[[c for c in rows.columns if c not in FULL_ONLY] + [c for c in FULL_ONLY if c in rows]]
             dfs.append(self.label_by_time(rows, timestamps, len(segment)))
 
         dfs = pd.concat(dfs)
@@ -480,7 +483,6 @@ class Features:
         """
         df = df.copy()
         df.index = df.index.as_unit('ms').astype(np.int64)  # Time in ms (resolution-agnostic)
-        df = df.drop(columns=['sum_y', 'sq_sum_y'])
 
         df.fillna(0, inplace=True)
         df[FEATURES] = (df[FEATURES] * SENS__FLOAT_FACTOR).astype(np.int32)
