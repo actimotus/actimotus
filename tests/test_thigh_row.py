@@ -18,7 +18,7 @@ ROW_KW = dict(bout=1, movement_threshold=0.075, inclination_angle=87.5)
 
 def _thigh() -> Thigh:
     # get_row uses only self._median_filter; instance state is irrelevant here.
-    return Thigh(system_frequency=12, vendor='Sens', config={}, orientation=False)
+    return Thigh(system_frequency=12, vendor='Sens', config={})
 
 
 def _feat(inclination: float, sd_x: float, n: int = 40) -> pd.DataFrame:

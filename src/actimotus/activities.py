@@ -28,17 +28,17 @@ class Activities:
     trunk, calf, arm) and produces a time-series of recognized activities
     at 1-second resolution.
 
-    Key capabilities include automatic sensor orientation detection (correcting
-    for upside-down or inside-out flipped devices), vendor-specific signal corrections,
-    and configurable activity recognition thresholds.
+    Key capabilities include vendor-specific signal corrections and configurable
+    activity recognition thresholds.
 
     Attributes:
         system_frequency: The target frequency (in Hz) used for internal
             calculations. Defaults to 30 Hz.
         vendor: The hardware vendor of the sensor. If set to `'Sens'`, specific
             signal corrections are applied. Use `'Other'` for generic devices.
-        orientation: If `True`, automatically detects and corrects the sensor
-            orientation (e.g., if the device was worn upside down).
+        orientation: The correction of a thigh device at a wrong mount. `None` (default): no
+            correction. `'basic'`: upside down, inside out, or both. `'full'`: also a device that is
+            turned 90 degrees. `'basic'` and `'full'` are not implemented yet.
         chunks: If `True`, processes data in overlapping chunks to simulate
             cloud/streaming infrastructure.
         size: The duration of each processing chunk. Accepts a `timedelta`
@@ -60,18 +60,17 @@ class Activities:
         >>> model = Activities()
         >>> # activities, references = model.process(features)
 
-        Usage for 'Sens' devices with legacy thresholds and automatic flip detection:
+        Usage for 'Sens' devices with legacy thresholds:
 
         >>> model = Activities(
         ...     vendor='Sens',
         ...     config='LEGACY',
-        ...     orientation=True
         ... )
     """
 
     system_frequency: int = 30
     vendor: Literal['Sens', 'Other'] = 'Other'
-    orientation: bool = False
+    orientation: Literal['basic', 'full'] | None = None
     chunks: bool = False
     size: str | timedelta = '1D'
     overlap: str | timedelta = '15min'
@@ -93,6 +92,12 @@ class Activities:
                     self.config = LEGACY_CONFIG
                 case _:
                     raise ValueError("Config must be either 'DEFAULT', 'LEGACY', or a dictionary.")
+
+        if self.orientation is not None:
+            orientation = self.orientation.lower() if isinstance(self.orientation, str) else self.orientation
+            if orientation not in ('basic', 'full'):
+                raise ValueError(f"orientation must be None, 'basic' or 'full', not {self.orientation!r}.")
+            raise NotImplementedError(f'orientation={orientation!r} is not implemented yet.')
 
     def _compute_chunk(
         self,
@@ -168,7 +173,6 @@ class Activities:
             raise ValueError('Thigh data is empty. Please provide valid thigh data.')
 
         activities = Thigh(
-            orientation=self.orientation,
             system_frequency=self.system_frequency,
             vendor=self.vendor,
             config=self.config,
@@ -176,17 +180,15 @@ class Activities:
         logger.info('Detected activities for thigh.')
 
         if isinstance(trunk, pd.DataFrame) and not trunk.empty:
-            activities = Trunk(orientation=self.orientation, config=self.config).compute_activities(
-                trunk, activities, references=references
-            )
+            activities = Trunk(config=self.config).compute_activities(trunk, activities, references=references)
             logger.info('Detected activities for trunk.')
 
         if isinstance(calf, pd.DataFrame) and not calf.empty:
-            activities = Calf(orientation=self.orientation).compute_activities(calf, activities)
+            activities = Calf().compute_activities(calf, activities)
             logger.info('Detected activities for calf.')
 
         if isinstance(arm, pd.DataFrame) and not arm.empty:
-            activities = activities.join(Arm(orientation=self.orientation).compute_activities(arm), how='left')
+            activities = activities.join(Arm().compute_activities(arm), how='left')
             logger.info('Detected activities for arm.')
 
         references.remove_outdated(activities.index[-1])

@@ -37,7 +37,7 @@ def _index(n: int) -> pd.DatetimeIndex:
 
 
 def _thigh(config=CONFIG) -> Thigh:
-    return Thigh(system_frequency=30, vendor='Other', config=config, orientation=False)
+    return Thigh(system_frequency=30, vendor='Other', config=config)
 
 
 def _walking(spm: Sequence[float], activity: str = 'walk') -> pd.DataFrame:
@@ -257,6 +257,6 @@ class TestTrunk:
             index=_index(n),
         )
 
-        _, status = Trunk(orientation=False, config=CONFIG).calculate_reference_angle(df)
+        _, status = Trunk(config=CONFIG).calculate_reference_angle(df)
 
         assert status.name == 'AUTOMATIC'

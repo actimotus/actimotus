@@ -22,7 +22,7 @@ BOUT = 1
 
 @pytest.fixture
 def thigh() -> Thigh:
-    return Thigh(orientation=False, system_frequency=30, vendor='Other', config={})
+    return Thigh(system_frequency=30, vendor='Other', config={})
 
 
 def _sitting_bout(roll_degrees) -> pd.DataFrame:

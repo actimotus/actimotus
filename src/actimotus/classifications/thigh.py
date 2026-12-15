@@ -20,33 +20,6 @@ class Thigh(Sensor):
     config: dict[str, Any]
     # rotate: bool = False # TODO: Implement rotation logic first.
 
-    def check_inside_out_flip(self, df: pd.DataFrame) -> bool:
-        # TODO: Check that this works correctly.
-        rows_per_hour = self.system_frequency * 60 * 2
-        window = rows_per_hour * 3
-        step = rows_per_hour
-        min_periods = rows_per_hour
-
-        inclination = df['inclination']
-        z = df['z']
-
-        outliers = inclination.rolling(window=window, step=step, min_periods=min_periods).quantile(0.02) > 45
-        outliers_mask = pd.Series(df.index.map(outliers), index=df.index, dtype='boolean').ffill()
-        valid_points = z.loc[~outliers_mask & (inclination > 45)]
-
-        if valid_points.empty:
-            logger.warning('Not enough data to check inside out flip. Skipping.')
-            return False
-
-        mdn = np.median(valid_points)
-
-        flip = True if (mdn > 0.1) else False
-
-        if flip:
-            logger.warning(f'Inside out flip detected (median z: {mdn:.2f}).')
-
-        return flip
-
     def calculate_reference_angle(self, df: pd.DataFrame) -> tuple[float, Calculation]:
         x_threshold_lower = 0.1
         x_threshold_upper = 0.72  # NOTE: Originally 0.7. To match the walk.py, 0.72 should be used.
@@ -517,9 +490,6 @@ class Thigh(Sensor):
         non_wear = self.get_non_wear(df)
 
         bouts = references.get_bouts(non_wear, 'thigh')
-
-        if self.orientation:
-            df = self.fix_bouts_orientation(df, bouts)
 
         df, bouts = self.rotate_bouts_by_reference_angles(df, bouts)
 

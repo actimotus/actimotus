@@ -3,7 +3,6 @@ from dataclasses import dataclass
 
 import pandas as pd
 
-from .references import References
 from .sensor import Sensor
 
 logger = logging.getLogger(__name__)
@@ -42,17 +41,12 @@ class Calf(Sensor):
         df = df.copy()
 
         activities['activity'] = activities['activity'].cat.add_categories(['kneel', 'squat'])
-        references = References()
 
         # Only keep overlapping data (thigh and calf)
         df = df.join(activities, how='inner')
 
         df[['inclination', 'side_tilt', 'direction']] = self.get_angles(df)
         df['non-wear'] = self.get_non_wear(df)
-        bouts = references.get_bouts(df['non-wear'])
-
-        if self.orientation:
-            df = self.fix_bouts_orientation(df, bouts)
 
         df['kneel'] = self.get_kneeling(df)
         df['squat'] = self.get_squatting(df)
@@ -63,9 +57,6 @@ class Calf(Sensor):
         activities.loc[activities.index.isin(df.index), 'activity'] = df['activity']
 
         return activities
-
-    def check_inside_out_flip(self, df: pd.DataFrame) -> bool:
-        return False
 
     def rotate_by_reference_angle(self):
         raise NotImplementedError('Calf does not support rotating by reference angle.')

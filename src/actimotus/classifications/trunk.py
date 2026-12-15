@@ -76,21 +76,6 @@ class Trunk(Sensor):
 
         return df
 
-    def check_inside_out_flip(self, df: pd.DataFrame) -> bool:
-        valid_points = df[(df['inclination'] < 45) | (df['inclination'] > 135)]  # Standing
-
-        if valid_points.empty:
-            logger.warning('Not enough data to check inside out flip. Skipping.')
-            return False
-
-        mdn = np.median(valid_points['direction'])
-        flip = False if (mdn > 0.1) else True
-
-        if flip:
-            logger.warning(f'Inside out flip detected (median z: {mdn:.2f}).')
-
-        return flip
-
     def get_backwards(
         self,
         df: pd.DataFrame,
@@ -156,9 +141,6 @@ class Trunk(Sensor):
         df[['inclination', 'side_tilt', 'direction']] = self.get_angles(df)
         df['non-wear'] = self.get_non_wear(df)
         bouts = references.get_bouts(df['non-wear'], 'trunk')
-
-        if self.orientation:
-            df = self.fix_bouts_orientation(df, bouts)
 
         df, bouts = self.rotate_bouts_by_reference_angles(df, bouts)
 

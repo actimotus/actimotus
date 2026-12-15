@@ -24,8 +24,6 @@ class Calculation(Enum):
 
 @dataclass
 class Sensor(ABC):
-    orientation: bool
-
     def get_angles(self, df: pd.DataFrame) -> pd.DataFrame:
         axes = df[['x', 'y', 'z']].to_numpy()
 
@@ -139,67 +137,6 @@ class Sensor(ABC):
 
         return non_wear
 
-    def fix_sensor_orientation(
-        self,
-        df: pd.DataFrame,
-    ) -> pd.DataFrame:
-        # if (df.index[-1] - df.index[0]) < timedelta(minutes=30):
-        #     logger.warning('Not enough data to check sensor orientation. Skipping.')
-        #     return df
-
-        df = df.copy()
-        upside_down = self.check_upside_down_flip(df)
-        inside_out = self.check_inside_out_flip(df)
-        columns, text = None, None
-
-        # Each branch is a 180 degree rotation about one axis, and `sum_dot_xz` (sum of x*z
-        # over the window) picks up the PRODUCT of the two axis signs. The single flips
-        # negate exactly one of x/z, so it changes sign; the combined flip negates BOTH, so
-        # (-x)(-z) leaves it unchanged. The two single flips compose into the combined one,
-        # so their sign factors must compose too: (-1) * (-1) = +1. `_rotate_sd` uses it as
-        # the cross term, so a wrong sign here corrupts sd_x and sd_z -- and those gate
-        # every thigh activity.
-        if upside_down and inside_out:
-            columns = ['x', 'z', 'sum_x', 'sum_z', 'direction']
-            text = 'upside down and inside out'
-
-        elif inside_out:
-            columns = ['y', 'z', 'sum_z', 'sum_dot_xz', 'side_tilt', 'direction']
-            text = 'inside out'
-
-        elif upside_down:
-            columns = ['x', 'y', 'sum_x', 'sum_dot_xz', 'side_tilt']
-            text = 'upside down'
-
-        if columns:
-            df[columns] = -df[columns]
-            df[['inclination', 'side_tilt', 'direction']] = self.get_angles(df)
-
-            logger.warning(f'Sensor is {text}. Data flipped {columns} and angles recalculated.')
-        else:
-            logger.info('No sensor flip detected. No changes made to the data.')
-
-        return df
-
-    def check_upside_down_flip(self, df: pd.DataFrame) -> bool:
-        valid_points = df[(df['inclination'] < 45) | (df['inclination'] > 135)]
-
-        if valid_points.empty:
-            logger.warning('Not enough data to check upside down flip. Skipping.')
-            return False
-
-        mdn = np.median(valid_points['x'])
-        flip = True if (mdn < -0.1) else False
-
-        if flip:
-            logger.warning(f'Upside down flip detected (median x: {mdn:.2f}).')
-
-        return flip
-
-    @abstractmethod
-    def check_inside_out_flip(self, df: pd.DataFrame) -> bool:
-        pass
-
     @abstractmethod
     def rotate_by_reference_angle(self, df: pd.DataFrame, angle: float | np.ndarray) -> pd.DataFrame:
         pass
@@ -207,16 +144,6 @@ class Sensor(ABC):
     @abstractmethod
     def calculate_reference_angle(self, df: pd.DataFrame) -> tuple[float | np.ndarray, Calculation]:
         pass
-
-    def fix_bouts_orientation(self, df: pd.DataFrame, bouts: pd.DataFrame) -> pd.DataFrame:
-        df = df.copy()
-
-        for start, end, non_wear, angle, calibration in bouts.to_numpy():
-            if not non_wear:
-                bout_df = df[start:end]
-                df.loc[df.index.isin(bout_df.index)] = self.fix_sensor_orientation(bout_df)
-
-        return df
 
     def rotate_bouts_by_reference_angles(
         self, df: pd.DataFrame, bouts: pd.DataFrame

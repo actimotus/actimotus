@@ -57,7 +57,7 @@ class Features:
         axes: `'basic'` (default) computes the features that the classifications and Sens use. `'full'` also
             computes the sums, cross products, hl_ratio and step rates for all axes: `sum_y`, `sq_sum_y`,
             `sum_dot_xy`, `sum_dot_yz`, `hl_ratio_x`, `hl_ratio_y`, `walk_feature_y` and `run_feature_y`.
-            The 90 degree orientation correction of the thigh needs them. They add about 24 to 38 % to the
+            The 90 degree orientation correction of the thigh needs them. They add about 25 to 40 % to the
             time of `compute`, and they do not change its peak memory.
 
     Examples:

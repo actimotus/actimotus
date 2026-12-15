@@ -20,7 +20,7 @@ STAIRS_KW = dict(run_threshold=0.65, anterior_posterior_angle=20, stairs_thresho
 
 def _thigh() -> Thigh:
     # _get_stairs_threshold uses no instance state.
-    return Thigh(system_frequency=12, vendor='Sens', config={}, orientation=False)
+    return Thigh(system_frequency=12, vendor='Sens', config={})
 
 
 def _seconds(*blocks: tuple[int, float, float, float]) -> pd.DataFrame:
