@@ -170,7 +170,7 @@ class Thigh(Sensor):
     ) -> pd.Series:
         # Lower bound: thigh at/past horizontal. Upper bound: reject the inverted
         # regime (inclination = arccos(x) exceeds ~110deg only when x is clearly
-        # negative = device upside-down / feet-up), which real rowing never reaches.
+        # negative = sensor upside-down / feet-up), which real rowing never reaches.
         # Excluded windows fall through to sit/lie; every class above sit is gated
         # below 87.5deg, so there is no path into an MVPA misclassification.
         valid = (
@@ -464,7 +464,7 @@ class Thigh(Sensor):
         rate is `walk_feature_x` with a median of three seconds, which removes a single wrong second.
         With `window` 1 each second is judged on its own; DEFAULT does this, as a wider window cost
         accuracy when the rule was tuned. A wider window judges each walking second by the mean
-        step rate of the walking seconds around it, centred; other seconds do not count.
+        step rate of the walking seconds around it, centered; other seconds do not count.
         """
         rate = pd.Series(medfilt(df['walk_feature_x'].to_numpy(np.float64), 3) * 60, index=df.index)
         walking = df['activity'] == 'walk'

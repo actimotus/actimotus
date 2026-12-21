@@ -47,7 +47,7 @@ def long_axis_angle(axes: pd.DataFrame, axis: str = 'x') -> np.ndarray:
 
     Args:
         axes: The raw data, with the columns `acc_x`, `acc_y` and `acc_z`.
-        axis: The device axis that lies along the thigh: `x` at the expected mount, `y` when the device
+        axis: The sensor axis that lies along the thigh: `x` at the expected orientation, `y` when the sensor
             is turned 90 degrees.
     """
     x = axes['acc_x'].to_numpy(dtype=np.float64)
@@ -162,7 +162,7 @@ def step_rate(
 ) -> np.ndarray:
     """Steps per second, from a signal that repeats once per stride; one value per second.
 
-    For each second it looks at the 4 s centred on it and asks which rhythm in `stride_band` (by default 24 to
+    For each second it looks at the 4 s centered on it and asks which rhythm in `stride_band` (by default 24 to
     108 strides a minute) fits the signal best, counting the rhythm's overtones too. It checks that the winner is not half
     or double the true rhythm, and doubles it, because one stride is two steps. Not median-filtered.
 
@@ -185,7 +185,7 @@ def step_rate(
     b, a = signal.butter(4, [search_band[0] / nyquist, search_band[1] / nyquist], 'band')
     filtered = signal.filtfilt(b, a, np.asarray(x, dtype=np.float64))
 
-    # Window k is centred on second k (samples k * fs - window / 2 to k * fs + window / 2), like the 2 s rows of
+    # Window k is centered on second k (samples k * fs - window / 2 to k * fs + window / 2), like the 2 s rows of
     # `Features.downsampling`, so that all features of a row describe the same time.
     padded = np.pad(filtered.astype(np.float32), (window // 2, window - window // 2 - 1), mode='edge')
     windows = sliding_window_view(padded, window)[::fs]

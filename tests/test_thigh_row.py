@@ -46,7 +46,7 @@ def test_row_upper_bound_is_exclusive_at_the_threshold():
 
 
 def test_row_upper_bound_defaults_to_no_op():
-    # Backward compatibility: without inclination_upper the old behaviour holds, so
+    # Backward compatibility: without inclination_upper the old behavior holds, so
     # an inverted window is still flagged (default upper bound is a no-op).
     out = _thigh().get_row(_feat(150, 0.2), **ROW_KW)
     assert out.all()

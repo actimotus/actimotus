@@ -22,30 +22,30 @@ logger = logging.getLogger(__name__)
 
 @dataclass
 class Activities:
-    """Processes extracted features to perform Human Activity Recognition (HAR).
+    """Detects activities from the features of one or more sensors.
 
     This class ingests features from multiple sensors (required: thigh; optional:
-    trunk, calf, arm) and produces a time-series of recognized activities
+    trunk, calf, arm) and produces a time series of detected activities
     at 1-second resolution.
 
     Key capabilities include vendor-specific signal corrections and configurable
-    activity recognition thresholds.
+    classification thresholds.
 
     Attributes:
         system_frequency: The target frequency (in Hz) used for internal
             calculations. Defaults to 30 Hz.
         vendor: The hardware vendor of the sensor. If set to `'Sens'`, specific
-            signal corrections are applied. Use `'Other'` for generic devices.
-        orientation: The correction of a thigh device at a wrong mount. `None` (default): no
-            correction. `'basic'`: upside down, inside out, or both. `'full'`: also a device that is
-            turned 90 degrees. `'basic'` and `'full'` are not implemented yet.
+            signal corrections are applied. Use `'Other'` for other sensors.
+        orientation: Orientation detection for the thigh sensor. `None` (default): off.
+            `'basic'`: upside down, inside out, or both. `'full'`: also a sensor that is turned
+            90 degrees. `'basic'` and `'full'` are not implemented yet.
         chunks: If `True`, processes data in overlapping chunks to simulate
             cloud/streaming infrastructure.
         size: The duration of each processing chunk. Accepts a `timedelta`
             object or a pandas-style string alias (e.g., `'1D'`, `'1h'`).
         overlap: The duration of overlap between consecutive chunks. Accepts a
             `timedelta` object or a string alias (e.g., `'15min'`).
-        config: The configuration for activity recognition thresholds.
+        config: The configuration for the classification thresholds.
             Can be a dictionary of custom parameters, or a preset string:
 
             * `'DEFAULT'`: Standard thresholds for general population. Walking is split into
@@ -60,7 +60,7 @@ class Activities:
         >>> model = Activities()
         >>> # activities, references = model.process(features)
 
-        Usage for 'Sens' devices with legacy thresholds:
+        Usage for SENS sensors with legacy thresholds:
 
         >>> model = Activities(
         ...     vendor='Sens',
@@ -170,7 +170,7 @@ class Activities:
         arm: pd.DataFrame | None = None,
     ) -> tuple[pd.DataFrame, References]:
         if thigh.empty:
-            raise ValueError('Thigh data is empty. Please provide valid thigh data.')
+            raise ValueError('Thigh data is empty. Provide valid thigh data.')
 
         activities = Thigh(
             system_frequency=self.system_frequency,
@@ -220,7 +220,7 @@ class Activities:
         Returns:
             A tuple `(activities, updated_references)` containing:
 
-            1.  **activities** (`pd.DataFrame`): The recognized activities,
+            1.  **activities** (`pd.DataFrame`): The detected activities,
                 resampled to 1-second epochs.
             2.  **updated_references** (`dict`): The updated state dictionary,
                 containing new reference angles calculated during
@@ -291,7 +291,7 @@ class Activities:
                 raise ValueError("Input must be either 'text' or 'numeric'.")
 
         if series.isna().all():
-            raise ValueError('No valid activities found in the series. Please check the input data.')
+            raise ValueError('No valid activities found in the series. Check the input data.')
 
         return series
 

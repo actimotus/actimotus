@@ -18,9 +18,9 @@ logger = logging.getLogger(__name__)
 
 #: The axes of the features in each value of `Features.axes`.
 #: 'basic': the features that the classifications and Sens use (`settings.FEATURES`).
-#: 'full': also the sums, cross products, hl_ratio and step rates for all axes. With them, the features of a device
+#: 'full': also the sums, cross products, hl_ratio and step rates for all axes. With them, the features of a sensor
 #: at any possible mount on the thigh can be turned back to the expected mount by a change of columns and signs.
-#: The device is flat on the thigh, so z is never the long axis, and there are no step rates of z.
+#: The sensor is flat on the thigh, so z is never the long axis, and there are no step rates of z.
 FEATURE_AXES = {
     'basic': {'sum': ('x', 'z'), 'sum_dot': ('xz',), 'hl_ratio': ('z',), 'step_rate': ('x',)},
     'full': {
@@ -167,7 +167,7 @@ class Features:
     def label_by_time(self, rows: pd.DataFrame, timestamps: pd.DatetimeIndex, n_resampled: int) -> pd.DataFrame:
         """Labels feature rows with whole seconds of real time.
 
-        Row k is centred on resampled sample k * system_frequency. The resampling treats the input samples
+        Row k is centered on resampled sample k * system_frequency. The resampling treats the input samples
         as evenly spaced, so if the real rate of the sensor drifts (SENS runs at about 12.38-12.49 Hz, not
         12.5 Hz), that sample is not at start + k s, and rows labelled by counting run late, up to tens of
         seconds over days. This finds the real centre time of each row from the time stamps, and gives each
@@ -221,7 +221,7 @@ class Features:
         high = signal.filtfilt(b, a, data, axis=0)
         high = np.abs(high.astype(np.float32))
 
-        # Window k is centred on second k, like the 2 s rows of `downsampling`, so that all features of a row
+        # Window k is centered on second k, like the 2 s rows of `downsampling`, so that all features of a row
         # describe the same time.
         pad_width = (window // 2, window - window // 2 - 1)
 

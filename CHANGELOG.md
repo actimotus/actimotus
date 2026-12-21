@@ -8,6 +8,10 @@ Each breaking change is marked **Breaking**.
 
 ## [Unreleased]
 
+### Changed
+- **The plot uses US spelling and the words of the new glossary:** the title is "24/7 Movement Behavior" (was "Behaviour"), and the label of `stairs` is "Stair climbing" (was "Stairs"). The values in the results do not change.
+- Docstrings and error messages say "sensor" (not "device") and "detect" (not "recognize"), in US spelling, and the two `ValueError` messages of `Activities` no longer say "Please".
+
 ## [2.4.1] - 2026-11-12
 
 ### Added
