@@ -25,7 +25,7 @@ ActiMotus is an open-source Python package that detects what people do across th
 
 ActiMotus is the successor to [Acti4](https://github.com/motus-nfa/Acti4) and a sister project of [ActiPASS](https://github.com/Ergo-Tools/ActiPASS). Read more about the [history of ActiMotus](learn/history.md).
 
-## Quick start
+## Try it
 
 <!-- beat 2: quick start and plot -->
 
