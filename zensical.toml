@@ -9,14 +9,23 @@ copyright = "Copyright &copy; 2026 Danish National Research Center for Working E
 repo_url = "https://github.com/actimotus/actimotus"
 watch = ["README.md", "CHANGELOG.md", "CONTRIBUTING.md", "includes"]
 
+extra_css = ["assets/stylesheets/extra.css"]
+extra_javascript = [
+  "https://cdn.jsdelivr.net/npm/vega@6",
+  "https://cdn.jsdelivr.net/npm/vega-lite@6.4.1",
+  "https://cdn.jsdelivr.net/npm/vega-embed@7",
+  "assets/javascripts/plots.js",
+]
+
 nav = [
-  { "Get started" = [
-    { "Welcome to ActiMotus" = "index.md" },
-    { "Contributing" = "contributing.md" },
-    { "Changelog" = "changelog.md" },
-  ] },
+  { "Get started" = "index.md" },
   { "Learn" = [
-    { "Processing" = "learn/processing.md" },
+    { "Quick start" = "learn/quick-start.md" },
+    { "Your own data" = "learn/your-data.md" },
+    { "How it works" = "learn/how-it-works.md" },
+    { "Understanding the results" = "learn/results.md" },
+    { "Validation" = "learn/validation.md" },
+    { "From Acti4 to ActiMotus" = "learn/history.md" },
   ] },
   { "Reference" = [
     { "Features" = "references/features.md" },
@@ -24,11 +33,13 @@ nav = [
     { "Exposures" = "references/exposures.md" },
     { "Parsers" = "references/parsers.md" },
   ] },
+  { "Changelog" = "changelog.md" },
 ]
 
 [project.theme]
-logo = "assets/images/actimotus.png"
 favicon = "assets/images/actimotus.png"
+font.text = "Roboto"
+font.code = "Roboto Mono"
 features = [
   "content.code.annotate",
   "content.code.copy",
@@ -43,13 +54,7 @@ features = [
   "search.highlight",
 ]
 
-[[project.theme.palette]]
-media = "(prefers-color-scheme)"
-primary = "green"
-accent = "green"
-toggle.icon = "lucide/sun-moon"
-toggle.name = "Switch to light mode"
-
+# The first visit follows the system, then the button switches between light and dark
 [[project.theme.palette]]
 media = "(prefers-color-scheme: light)"
 scheme = "default"
@@ -64,7 +69,7 @@ scheme = "slate"
 primary = "green"
 accent = "green"
 toggle.icon = "lucide/moon"
-toggle.name = "Switch to system preference"
+toggle.name = "Switch to light mode"
 
 # The reference pages, from the docstrings in src
 [project.plugins.mkdocstrings.handlers.python]
