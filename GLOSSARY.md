@@ -23,7 +23,7 @@ Finding the orientation of a sensor in each part of a recording, and turning its
 _Avoid_: orientation correction, flip detection, mount detection
 
 **Trunk sensor**:
-The sensor worn on the trunk, on the upper back. It gives the angle of the trunk.
+The sensor worn on the trunk, on the upper or lower back. It gives the angle of the trunk.
 _Avoid_: back sensor
 
 **Gravitational calibration**:
