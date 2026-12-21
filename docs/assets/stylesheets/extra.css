@@ -1,15 +1,29 @@
-/* The green header of the old site, a little darker so that white text is easy to read */
-[data-md-color-primary="green"] { --md-primary-fg-color: #2e7d32; }
-[data-md-color-scheme="slate"][data-md-color-primary="green"] { --md-primary-fg-color: #1b5e20; }
-
-/* Green links that are easy to read on white and on dark */
-[data-md-color-scheme="default"][data-md-color-primary="green"] { --md-typeset-a-color: #2e7d32; --md-accent-fg-color: #1b5e20; }
-[data-md-color-scheme="slate"][data-md-color-primary="green"] { --md-typeset-a-color: #81c784; --md-accent-fg-color: #a5d6a7; }
+/* The colours of the logo: its blue for the header and the links, its turquoise for hover */
+[data-md-color-primary="custom"] {
+  --md-primary-fg-color: #194493;
+  --md-primary-fg-color--light: #2a5bb5;
+  --md-primary-fg-color--dark: #102c63;
+  --md-primary-bg-color: #fff;
+}
+[data-md-color-scheme="default"][data-md-color-primary="custom"] { --md-typeset-a-color: #194493; }
+[data-md-color-scheme="default"][data-md-color-accent="custom"] { --md-accent-fg-color: #0e7268; --md-accent-fg-color--transparent: #0e72681a; }
+[data-md-color-scheme="slate"][data-md-color-primary="custom"] { --md-typeset-a-color: #8fb3f0; }
+[data-md-color-scheme="slate"][data-md-color-accent="custom"] { --md-accent-fg-color: #7addd2; --md-accent-fg-color--transparent: #7addd21a; }
 
 .md-header, .md-tabs { background-color: var(--md-primary-fg-color); color: #fff; }
 .md-header__title { color: #fff; }
 .md-tabs__link { opacity: .9; }
 .md-tabs__item--active { border-bottom-color: #fff; }
+
+/* The name in the header is a link home (header.js), in the colours of the logo: "Acti" white, "Motus"
+   turquoise. The real text stays for screen readers; the two parts are drawn on top and not read twice. */
+.md-header__topic:first-child .md-ellipsis:has(> a) { font-size: 0; }
+.md-header__topic:first-child .md-ellipsis > a { color: inherit; }
+.md-header__topic:first-child .md-ellipsis > a::before,
+.md-header__topic:first-child .md-ellipsis > a::after { font-size: 1rem; font-weight: 700; }
+.md-header__topic:first-child .md-ellipsis > a::before { content: "Acti" / ""; color: #fff; }
+.md-header__topic:first-child .md-ellipsis > a::after { content: "Motus" / ""; color: #7addd2; }
+
 .md-search__button, .md-search__button:focus, .md-search__button:hover { background-color: #ffffff2e; color: #fff; }
 .md-search__button:before { background-color: #fff; }
 .md-search__button:after { background: #ffffff2e; }
