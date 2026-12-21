@@ -27,4 +27,4 @@ What was settled while refining the docs. The words are in `GLOSSARY.md`, the st
 
 ## To do on other pages (2)
 
-- Quick start: "The device records in UTC" uses "device" (glossary: sensor).
+- Quick start: "The device records in UTC" uses "device" (glossary: sensor). Done 2026-12-21.

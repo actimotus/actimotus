@@ -28,7 +28,7 @@ datetime
 2024-09-02 10:08:50.387+02:00  0.242188 -0.226562 -0.953125
 ```
 
-The device records in UTC. The second line changes the times to the local time of the person, so that each day starts at midnight. For other devices, see [Your own data](your-data.md).
+The sensor records in UTC. The second line changes the times to the local time of the person, so that each day starts at midnight. For other devices, see [Your own data](your-data.md).
 
 ### 2. Detect the activities
 
