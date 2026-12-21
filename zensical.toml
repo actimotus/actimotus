@@ -1,0 +1,119 @@
+# The docs: https://zensical.org/docs/setup/basics/
+# Live preview: uv run --only-group docs zensical serve
+
+[project]
+site_name = "ActiMotus"
+site_url = "https://actimotus.josefheidler.cz/"
+site_description = "Human activity recognition in Python, from a thigh-worn accelerometer. Built on Acti4."
+copyright = "Copyright &copy; 2026 Danish National Research Center for Working Environment"
+repo_url = "https://github.com/actimotus/actimotus"
+watch = ["README.md", "CHANGELOG.md", "CONTRIBUTING.md", "includes"]
+
+nav = [
+  { "Get started" = [
+    { "Welcome to ActiMotus" = "index.md" },
+    { "Contributing" = "contributing.md" },
+    { "Changelog" = "changelog.md" },
+  ] },
+  { "Learn" = [
+    { "Processing" = "learn/processing.md" },
+  ] },
+  { "Reference" = [
+    { "Features" = "references/features.md" },
+    { "Activities" = "references/activities.md" },
+    { "Exposures" = "references/exposures.md" },
+    { "Parsers" = "references/parsers.md" },
+  ] },
+]
+
+[project.theme]
+logo = "assets/images/actimotus.png"
+favicon = "assets/images/actimotus.png"
+features = [
+  "content.code.annotate",
+  "content.code.copy",
+  "content.tooltips",
+  "navigation.footer",
+  "navigation.instant",
+  "navigation.instant.prefetch",
+  "navigation.sections",
+  "navigation.tabs",
+  "navigation.top",
+  "navigation.tracking",
+  "search.highlight",
+]
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme)"
+primary = "green"
+accent = "green"
+toggle.icon = "lucide/sun-moon"
+toggle.name = "Switch to light mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: light)"
+scheme = "default"
+primary = "green"
+accent = "green"
+toggle.icon = "lucide/sun"
+toggle.name = "Switch to dark mode"
+
+[[project.theme.palette]]
+media = "(prefers-color-scheme: dark)"
+scheme = "slate"
+primary = "green"
+accent = "green"
+toggle.icon = "lucide/moon"
+toggle.name = "Switch to system preference"
+
+# The reference pages, from the docstrings in src
+[project.plugins.mkdocstrings.handlers.python]
+paths = ["src"]
+
+[project.plugins.mkdocstrings.handlers.python.options]
+filters = ["!^_"]
+members_order = "source"
+relative_crossrefs = true
+separate_signature = true
+show_bases = false
+show_docstring_raises = false
+show_root_heading = true
+show_signature_annotations = true
+show_source = false
+show_symbol_type_heading = true
+show_symbol_type_toc = true
+unwrap_annotated = true
+
+# The defaults of Zensical plus snippets. Any entry here replaces all defaults,
+# so the list has to be complete.
+[project.markdown_extensions]
+abbr = {}
+admonition = {}
+attr_list = {}
+def_list = {}
+footnotes = {}
+md_in_html = {}
+toc.permalink = true
+pymdownx.arithmatex.generic = true
+pymdownx.betterem = {}
+pymdownx.caret = {}
+pymdownx.details = {}
+pymdownx.emoji.emoji_generator = "zensical.extensions.emoji.to_svg"
+pymdownx.emoji.emoji_index = "zensical.extensions.emoji.twemoji"
+pymdownx.highlight.anchor_linenums = true
+pymdownx.highlight.line_spans = "__span"
+pymdownx.highlight.pygments_lang_class = true
+pymdownx.inlinehilite = {}
+pymdownx.keys = {}
+pymdownx.magiclink = {}
+pymdownx.mark = {}
+pymdownx.smartsymbols = {}
+pymdownx.snippets.auto_append = ["includes/abbreviations.md"]
+pymdownx.snippets.check_paths = true
+pymdownx.superfences.custom_fences = [
+  { name = "mermaid", class = "mermaid", format = "pymdownx.superfences.fence_code_format" },
+]
+pymdownx.tabbed.alternate_style = true
+pymdownx.tabbed.combine_header_slug = true
+pymdownx.tasklist.custom_checkbox = true
+pymdownx.tilde = {}
