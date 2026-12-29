@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from actimotus import Features
+from actimotus import Activities, Features
 
 TZ = 'Europe/Copenhagen'
 PERIOD_S = 600  # a slow wave in x: a label that is 10 s late gives an error of about 0.04 g
@@ -26,6 +26,37 @@ def drifting_frame(start, rates, hours_each=1.0):
     )
     df.index.name = 'datetime'
     return df
+
+
+def test_missing_sample_does_not_change_activities(caplog):
+    df = drifting_frame(pd.Timestamp('2024-09-02 08:00:00', tz=TZ), rates=[12.5], hours_each=0.05)
+    df.iloc[200] = np.nan
+    model = Features(calibrate=False)
+    expected, _ = Activities().compute(model.compute(df.dropna()))
+    actual, _ = Activities().compute(model.compute(df))
+
+    pd.testing.assert_series_equal(actual['activity'], expected['activity'])
+    warnings = [r.message for r in caplog.records if r.name == 'actimotus.features' and r.levelname == 'WARNING']
+    assert warnings == ['Dropped 1 of 2250 samples due to missing accelerometer values.']
+
+
+def test_missing_axis_leaves_a_gap_before_chunking(caplog):
+    df = drifting_frame(pd.Timestamp('2024-09-02 08:00:00', tz=TZ), rates=[12.5], hours_each=0.05)
+    df.iloc[740:765, 1] = np.nan  # two seconds across the first chunk boundary
+    model = Features(chunking=True, size='1min', overlap='10s')
+    expected = model.compute(df.dropna(), sampling_frequency=12.5)
+    actual = model.compute(df, sampling_frequency=12.5)
+
+    pd.testing.assert_frame_equal(actual, expected)
+    assert caplog.messages.count('Dropped 25 of 2250 samples due to missing accelerometer values.') == 1
+
+
+def test_wholly_missing_recording_is_rejected():
+    df = drifting_frame(pd.Timestamp('2024-09-02 08:00:00', tz=TZ), rates=[12.5], hours_each=0.05)
+    df.iloc[:, 0] = np.nan
+
+    with pytest.raises(ValueError, match='No complete accelerometer samples'):
+        Features().compute(df, sampling_frequency=12.5)
 
 
 def test_rows_stay_on_real_time_when_the_rate_drifts():

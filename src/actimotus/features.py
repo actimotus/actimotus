@@ -448,7 +448,8 @@ class Features:
         This method orchestrates the pipeline: it handles format validation,
         frequency inference, resampling, and optional calibration. It then
         dispatches the computation to either a chunked or batch processing
-        backend based on the instance configuration.
+        backend based on the instance configuration. Samples missing any axis
+        are dropped with a warning. Their timestamps remain gaps in the data.
 
         Args:
             df: The input DataFrame containing accelerometer data. Must possess
@@ -471,6 +472,15 @@ class Features:
         """
 
         df = self.check_format(df)
+
+        # A single NaN spreads through the entire segment during FFT resampling.
+        missing = df.isna().any(axis=1)
+        n_missing = missing.sum()
+        if n_missing:
+            logger.warning('Dropped %d of %d samples due to missing accelerometer values.', n_missing, len(df))
+            df = df.loc[~missing]
+            if df.empty:
+                raise ValueError('No complete accelerometer samples remain.')
 
         sampling_frequency = sampling_frequency or self.get_sampling_frequency(df)
 

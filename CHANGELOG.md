@@ -8,6 +8,9 @@ Each breaking change is marked **Breaking**.
 
 ## [Unreleased]
 
+### Fixed
+- `Features.compute` drops samples with missing acceleration values and logs how many it dropped. A single missing sample could previously cause the whole recording to be classified as `shuffle`.
+
 ## [2.4.1] - 2026-11-12
 
 ### Added
